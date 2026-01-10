@@ -16,6 +16,9 @@ struct ContentView: View {
     @State private var allowMultiplePages: Bool = true
     @State private var enableManualCrop: Bool = false
     @State private var lastErrorMessage: String?
+    
+    @State private var pdfBaseFileName: String = "BookScan"
+    @State private var saveToDocuments: Bool = true
 
     var body: some View {
         VStack(spacing: 20) {
@@ -24,10 +27,14 @@ struct ContentView: View {
                 Text(pdfURL.lastPathComponent)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                Button("PDFを共有") {
-                    // Share sheet using UIActivityViewController via ShareLink (iOS 16+)
+                Text(pdfURL.path)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                ShareLink(item: pdfURL) {
+                    Label("PDFを共有", systemImage: "square.and.arrow.up")
                 }
-                .disabled(scannedPDFURL == nil)
             } else if !scannedImages.isEmpty {
                 TabView {
                     ForEach(Array(scannedImages.enumerated()), id: \.offset) { idx, img in
@@ -69,6 +76,16 @@ struct ContentView: View {
             Toggle("複数ページを許可", isOn: $allowMultiplePages)
             Toggle("手動トリミング(簡易)", isOn: $enableManualCrop)
                 .tint(.blue)
+
+            HStack {
+                Text("PDFファイル名")
+                TextField("BookScan", text: $pdfBaseFileName)
+                    .textFieldStyle(.roundedBorder)
+            }
+            .padding(.horizontal)
+
+            Toggle("保存先をDocumentsにする", isOn: $saveToDocuments)
+                .tint(.blue)
             
             Button("カメラで本を撮る") {
                 // Reset outputs
@@ -81,6 +98,13 @@ struct ContentView: View {
             .buttonStyle(.borderedProminent)
         }
         .sheet(isPresented: $isShowingScanner) {
+            let directory: URL = {
+                if saveToDocuments {
+                    return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+                } else {
+                    return FileManager.default.temporaryDirectory
+                }
+            }()
             DocumentScannerView(
                 returnPDF: returnPDF,
                 allowMultiplePages: allowMultiplePages,
@@ -92,18 +116,16 @@ struct ContentView: View {
                 didFinishWithImages: { images in
                     self.scannedImages = images
                     self.isShowingScanner = false
-                },
-                didFinishWithPDF: { url in
+                }, didFinishWithPDF: { url in
                     self.scannedPDFURL = url
                     self.isShowingScanner = false
-                },
-                didCancel: {
+                },didCancel: {
                     self.isShowingScanner = false
-                },
-                didFail: { error in
+                }, didFail: { error in
                     self.lastErrorMessage = error.localizedDescription
                     self.isShowingScanner = false
-                }
+                }, pdfFileName: pdfBaseFileName,
+                pdfDirectory: directory
             )
         }
     }
