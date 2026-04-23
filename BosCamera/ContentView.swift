@@ -12,7 +12,7 @@ struct ContentView: View {
     @State private var scannedImages: [UIImage] = []
     @State private var scannedPDFURL: URL?
     @State private var isShowingScanner: Bool = false
-    @State private var returnPDF: Bool = false
+    @State private var returnPDF: Bool = true
     @State private var allowMultiplePages: Bool = true
     @State private var enableManualCrop: Bool = false
     @State private var lastErrorMessage: String?
