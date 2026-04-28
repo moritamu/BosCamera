@@ -1,4 +1,4 @@
-//
+    //
 //  DocumentScannerView.swift
 //  BosCamera
 //
